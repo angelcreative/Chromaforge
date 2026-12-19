@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Download, LayoutGrid, Library, PanelLeft, PanelLeftClose, Pipette, Plus, Settings, SlidersHorizontal } from 'lucide-react';
+import { Download, LayoutGrid, Library, PanelLeft, PanelLeftClose, Pipette, Plus, Settings, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { THEME_OPTIONS, useThemePreference } from './ThemeToggle';
 import RampScaleControls from './RampScaleControls';
 import type { GlobalCurveConfig } from '../types';
 import { MotionButton, presenceFade, presencePop, presenceSlide, useReduced } from './uiMotion';
 import { Hint } from './Hint';
+import { useSoundPreference } from '../utils/sound';
 
 export interface StudioSidebarProps {
   open: boolean;
@@ -109,6 +110,7 @@ const StudioSidebar: React.FC<StudioSidebarProps> = ({
   const fade = presenceFade(reduce);
   const menu = presencePop(reduce, 'left center');
   const { pref, choose } = useThemePreference();
+  const soundPref = useSoundPreference();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
   const settingsRef = useRef<HTMLDivElement>(null);
@@ -277,7 +279,7 @@ const StudioSidebar: React.FC<StudioSidebarProps> = ({
                         ref={settingsFit.panelRef}
                         style={settingsFit.panelStyle}
                         role="menu"
-                        aria-label="Color theme"
+                        aria-label="Settings"
                         className="w-max max-w-full rounded-xl bg-card p-1 shadow-panel ring-1 ring-border"
                         {...menu}
                       >
@@ -301,6 +303,22 @@ const StudioSidebar: React.FC<StudioSidebarProps> = ({
                             </button>
                           );
                         })}
+                        <div className="mx-1 my-1 h-px bg-border" role="separator" />
+                        <button
+                          type="button"
+                          role="menuitemcheckbox"
+                          aria-checked={soundPref.on}
+                          data-sound="off"
+                          className={`${menuItem} whitespace-nowrap`}
+                          onClick={soundPref.toggle}
+                        >
+                          {soundPref.on ? (
+                            <Volume2 className="size-4" strokeWidth={1.5} aria-hidden />
+                          ) : (
+                            <VolumeX className="size-4" strokeWidth={1.5} aria-hidden />
+                          )}
+                          {soundPref.on ? 'Sound on' : 'Sound off'}
+                        </button>
                       </motion.div>
                     )}
                   </AnimatePresence>

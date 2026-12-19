@@ -62,6 +62,7 @@ import { renameSavedPaletteList } from './utils/paletteName';
 import CookieConsent from './components/CookieConsent';
 import LegalModal, { LegalPageType } from './components/LegalModal';
 import { showToast, ToastHost } from './components/Toast';
+import { installTapSounds, sound, soundHold } from './utils/sound';
 
 type MobileTab = 'canvas' | 'editor';
 type ViewMode = 'list' | 'ramp' | 'gradients';
@@ -138,6 +139,8 @@ const App: React.FC = () => {
     if (window.location.pathname !== path) window.history.pushState(null, '', path);
     setRoute(next);
   };
+  useEffect(() => installTapSounds(), []);
+
   useEffect(() => {
     if (route === 'build' && (creationMode !== 'manual' || customColors.length === 0)) seedBuild();
   }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -626,8 +629,11 @@ const App: React.FC = () => {
     setCardReference(null);
     setCardMessages(prev => [...prev, { role: 'user', text: prompt, imageUrl: reference?.previewUrl }]);
     setIsCardLoading(true);
+    const busy = soundHold();
     const outcome = await playgroundRef.current.createCard(prompt, reference);
+    busy.release();
     setIsCardLoading(false);
+    sound(outcome.ok ? 'success' : outcome.paymentRequired ? 'warning' : 'error');
     setCardMessages(prev => [...prev, { role: 'model', text: outcome.message, creditsSpent: outcome.creditsSpent }]);
     if (outcome.paymentRequired) {
       if (user && !user.isAnonymous) setIsPricingOpen(true);
@@ -657,12 +663,15 @@ const App: React.FC = () => {
       idToken = null;
     }
 
+    const busy = soundHold();
     const result = await generatePaletteFromPrompt(
       [...messages, userMsg],
       contextPalette.map(c => ({ name: c.name, hex: c.hex })),
       idToken
     );
+    busy.release();
     setIsChatLoading(false);
+    sound(result.paymentRequired ? 'warning' : result.colors.length > 0 ? 'success' : 'error');
 
     if (typeof result.creditsRemaining === 'number') setCredits(result.creditsRemaining);
 
@@ -808,13 +817,16 @@ const App: React.FC = () => {
           setSavedPalettes(prev => [newPaletteEntry, ...prev]);
           setActiveSavedId(newId);
           if (route !== 'build') setShellOpen(true);
+          sound('success');
           showToast(paletteOwnerId === 'local' ? 'Saved on this browser' : 'Saved to your account');
           ok = true;
       } catch (error) {
           if (error instanceof PaletteLimitError) {
             setIsLibraryOpen(true);
+            sound('warning');
             showToast(`You have ${MAX_SAVED_PALETTES} saved palettes. Delete one before saving another.`);
           } else {
+            sound('error');
             showToast("Failed to save palette.");
           }
       }
@@ -873,11 +885,13 @@ const App: React.FC = () => {
       
       try {
         await deletePaletteFromFirestore(paletteOwnerId, id);
+        sound('close');
         showToast("Palette deleted");
       } catch (e) {
         console.error(e);
         const palettes = await getUserPalettes(paletteOwnerId);
         setSavedPalettes(palettes);
+        sound('error');
         showToast("Error deleting palette");
       }
   };
