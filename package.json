@@ -15,6 +15,7 @@
     "test:credits": "npm run build:server && node --test --test-concurrency=1 services/credits.test.mjs"
   },
   "dependencies": {
+    "@anaarsonist/ruido": "^0.2.0",
     "@google/genai": "latest",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
