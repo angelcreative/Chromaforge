@@ -70,7 +70,8 @@ const NOOP: Handle = { playing: false, release() {}, stop() {} };
 export const soundHold = (): Handle => (enabled ? start('loading', { emphasis: 'subtle' }) : NOOP);
 
 /**
- * A soft tap on every button press, delegated from the document so no
+ * A soft tap on every button press and a keystroke sound in text fields,
+ * delegated from the document so no
  * component has to opt in. Elements that already play a more specific
  * cue (or that should stay silent) carry data-sound="off".
  */
@@ -89,6 +90,39 @@ export function installTapSounds() {
       play('tap', { emphasis: 'subtle' });
     }
   };
+  // Keystrokes in text fields (every composer included): a soft "type" on
+  // keys that edit text, and a tap when Enter sends the form, the same as
+  // clicking its send button would.
+  const onKey = (event: KeyboardEvent) => {
+    if (!enabled || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    const el = event.target as HTMLElement | null;
+    if (!el || !isTextField(el) || el.closest('[data-sound="off"]')) return;
+    if ((el as HTMLInputElement).readOnly || (el as HTMLInputElement).disabled) return;
+    if (event.key === 'Enter') {
+      const multiline = el.tagName === 'TEXTAREA';
+      if (event.shiftKey && multiline) {
+        play('type', { emphasis: 'subtle' });
+      } else if ((el as HTMLInputElement).value.trim()) {
+        play('tap', { emphasis: 'subtle' });
+      }
+      return;
+    }
+    if (event.key.length === 1 || event.key === 'Backspace' || event.key === 'Delete') {
+      play('type', { emphasis: 'subtle' });
+    }
+  };
   document.addEventListener('click', onClick, true);
-  return () => document.removeEventListener('click', onClick, true);
+  document.addEventListener('keydown', onKey, true);
+  return () => {
+    document.removeEventListener('click', onClick, true);
+    document.removeEventListener('keydown', onKey, true);
+  };
+}
+
+const TEXT_INPUTS = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number', '']);
+
+function isTextField(el: HTMLElement) {
+  if (el.tagName === 'TEXTAREA') return true;
+  if (el.tagName === 'INPUT') return TEXT_INPUTS.has((el as HTMLInputElement).type);
+  return el.isContentEditable;
 }
