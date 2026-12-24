@@ -24,9 +24,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>ChromaForge - Advanced Color Token Builder</title>
-    <link rel="icon" href="/favicon.ico?v=7" sizes="16x16 32x32 48x48" />
-    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png?v=7" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=7" />
+    <link id="favicon" rel="icon" type="image/svg+xml" href="/favicon.svg?v=6" />
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="/favicon-light.svg?v=6" />
+    <script>
+      (function () {
+        var dark = document.documentElement.dataset.theme === 'dark';
+        var href = (dark ? '/favicon-dark.svg' : '/favicon-light.svg') + '?v=6';
+        var icon = document.getElementById('favicon');
+        var apple = document.getElementById('apple-touch-icon');
+        if (icon) icon.href = href;
+        if (apple) apple.href = href;
+      })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
